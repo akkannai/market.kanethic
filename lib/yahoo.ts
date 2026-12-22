@@ -15,6 +15,8 @@ export type RawQuote = {
   w52l: number | null;
   time: number; // epoch ms
   spark: number[];
+  /** Crypto: market cap, 24h volume, 7d change (%), rank */
+  extra?: { mcap: number | null; vol: number | null; chg7d: number | null; rank: number | null };
 };
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);

@@ -371,3 +371,10 @@ details.how { padding: 8px 20px 16px; color: var(--muted); font-size: 13px; } de
 .kpi strong em { margin-left: 4px; }
 
 @media (max-width: 640px) { .risk-kpis .kpi { display: block; } .risk-kpis .kpi strong { white-space: nowrap; display: block; margin-top: 4px; } }
+
+.disclaimer-box { display: flex; gap: 12px; align-items: flex-start; background: color-mix(in srgb, var(--warn) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--line)); border-radius: 12px; padding: 12px 16px; margin: 0 0 16px; color: var(--ink); font-size: 14px; }
+.disclaimer-box svg { color: var(--warn); flex: none; margin-top: 2px; }
+.crypto-tbl td:first-child, .crypto-tbl th:first-child { min-width: 0; width: 36px; padding-right: 0; }
+
+.only-sm { display: none; }
+@media (max-width: 640px) { .only-sm { display: block; } .crypto-tbl th, .crypto-tbl td { padding-left: 10px; padding-right: 10px; } }

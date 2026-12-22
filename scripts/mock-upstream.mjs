@@ -20,6 +20,9 @@ function chart(symbol, range, interval) {
   return { chart: { result: [{ meta: { regularMarketPrice: v, chartPreviousClose: b, regularMarketTime: now - (h % 5 === 0 ? 7200 : 30), regularMarketDayHigh: Math.max(...high), regularMarketDayLow: Math.min(...low), fiftyTwoWeekHigh: b * 1.15, fiftyTwoWeekLow: b * 0.8 }, timestamp: ts, indicators: { quote: [{ open, close, high, low }] } }], error: null } };
 }
 const rss = (name) => `<?xml version="1.0"?><rss><channel>${Array.from({ length: 8 }, (_, i) => `<item><title><![CDATA[${name}: Sample headline ${i + 1} &amp; markets]]></title><link>https://example.com/${name.replace(/\W/g, '')}/${i}</link><pubDate>${new Date(Date.now() - (i * 17 + hash(name) % 30) * 60000).toUTCString()}</pubDate><description>&lt;p&gt;Mock summary text for ${name}.&lt;/p&gt;</description></item>`).join('')}</channel></rss>`;
+const CG_BASE = { bitcoin: 95000, ethereum: 3300, ripple: 2.2, binancecoin: 640, solana: 190, dogecoin: 0.32, tron: 0.27, cardano: 0.85, litecoin: 105, 'the-open-network': 5.6 };
+const bnToCg = { BTCUSDT: 'bitcoin', ETHUSDT: 'ethereum', XRPUSDT: 'ripple', BNBUSDT: 'binancecoin', SOLUSDT: 'solana', DOGEUSDT: 'dogecoin', TRXUSDT: 'tron', ADAUSDT: 'cardano', LTCUSDT: 'litecoin', TONUSDT: 'the-open-network' };
+const cryptoPrice = (id) => CG_BASE[id] ?? 1;
 const json = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'content-type': 'application/json' } });
 // ---- mock AMFI NAVAll + mfapi (consistent: mfapi history ends at the AMFI NAV)
 const AMCS = ['Alpha Mutual Fund', 'Beta Mutual Fund', 'Gamma Mutual Fund', 'Delta Mutual Fund', 'Omega Mutual Fund'];
@@ -39,6 +42,16 @@ const mfapi = (code) => {
 };
 globalThis.fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' ? input : input.url ?? String(input));
+  if (url.hostname.includes('coingecko.com')) {
+    if (process.env.MOCK_CG_FAIL) return new Response('rate limited', { status: 429 });
+    const ids = (url.searchParams.get('ids') || '').split(',');
+    return json(ids.map((id, i) => { const p = cryptoPrice(id); return { id, current_price: p, price_change_24h: p * 0.012, high_24h: p * 1.02, low_24h: p * 0.97, market_cap: p * 1e9 / (i + 1), total_volume: p * 2e7, market_cap_rank: i + 1, price_change_percentage_7d_in_currency: 3.4 - i * 0.7, last_updated: new Date(Date.now() - 30000).toISOString(), sparkline_in_7d: { price: Array.from({ length: 168 }, (_, k) => p * (0.95 + 0.05 * Math.sin(k / 9) + k * 0.0003)) } }; }));
+  }
+  if (url.hostname.includes('binance')) {
+    if (process.env.MOCK_BN_FAIL) return new Response('blocked', { status: 451 });
+    if (url.pathname.endsWith('/ticker/24hr')) { const syms = JSON.parse(url.searchParams.get('symbols') || '[]'); return json(syms.map((symbol) => { const p = cryptoPrice(bnToCg[symbol]) * 1.001; return { symbol, lastPrice: String(p), openPrice: String(p / 1.012), highPrice: String(p * 1.02), lowPrice: String(p * 0.97), closeTime: Date.now() - 2000 }; })); }
+    if (url.pathname.endsWith('/klines')) { const iv = { '5m': 300e3, '30m': 1800e3, '1h': 3600e3, '1d': 86400e3 }[url.searchParams.get('interval')]; const limit = Number(url.searchParams.get('limit')); const end = Number(url.searchParams.get('endTime')); const p0 = cryptoPrice(bnToCg[url.searchParams.get('symbol')]); const start = Date.UTC(2020, 0, 1); const rows = []; for (let k = 0; k < limit; k++) { const t = Math.floor((end - k * iv) / iv) * iv; if (t < start) break; rows.unshift([t, '1', '1', '1', String(p0 * (0.6 + 0.4 * Math.sin(t / 8e9) ** 2 + (t - start) / 3e11)), '1']); } return json(rows); }
+  }
   if (url.hostname.includes('ibjarates.com')) return process.env.MOCK_IBJA_FAIL ? new Response('blocked', { status: 403 }) : new Response('<html><table><tr><td>Gold 999</td><td>1,11,900</td><td>1,12,000</td></tr><tr><td>Gold 995</td><td>1,11,500</td></tr><tr><td>Silver 999</td><td>1,40,100</td><td>1,40,500</td></tr></table></html>', { status: 200 });
   if (url.hostname.includes('frankfurter') && /\/v1\/\d{4}-\d{2}-\d{2}\.\./.test(url.pathname)) {
     const from = Date.parse(url.pathname.match(/(\d{4}-\d{2}-\d{2})\.\./)[1]); const rates = {}; const syms = (url.searchParams.get('symbols') || '').split(',');

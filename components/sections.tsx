@@ -300,6 +300,7 @@ const SOURCE_TABLE: [string, string, string][] = [
   ['Yahoo Finance (public chart endpoints)', 'Indices, FX, futures, yields, Nifty 50 stocks', 'Near-live; some exchanges delayed up to 15–20 min. Unofficial endpoint — suited to informational use, see note below.'],
   ['AMFI (amfiindia.com NAVAll)', 'Mutual fund NAV (all AMCs)', 'Official daily NAV file; refreshed every 3 hours. NAV is published after market hours.'],
   ['mfapi.in', 'Mutual fund NAV history', 'Free community API built on AMFI data; used for charts and trailing returns (computed here).'],
+  ['CoinGecko + Binance public market data', 'Crypto prices, market cap, volume, history', 'Information only; crypto is unregulated and not offered by Kanethic. CoinGecko is primary, Binance (USDT pairs) cross-checks prices and supplies chart history.'],
   ['Economic Times, Moneycontrol, Mint, Business Standard', 'Headlines (title, snippet, link)', 'Public RSS. Refreshed every 5 minutes. Each headline links to the publisher.'],
   ['RBI and U.S. Federal Reserve RSS', 'Official press releases', 'Public RSS.'],
   ['Faireconomy weekly calendar', 'Global economic calendar', 'Refreshed every 30 minutes. No Indian releases.'],

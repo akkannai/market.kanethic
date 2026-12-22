@@ -192,3 +192,21 @@ test('IBJA calibration locks k when IBJA rate changes, then price follows parity
   assert.equal(calibrate('gold', 999999, 100), k2); // implausible k ignored, old k kept
   assert.equal(calibrate('silver', undefined, 100), null);
 });
+
+import { COINS, parseBinance24h, parseCoinGecko, parseKlines } from '../lib/crypto.ts';
+test('crypto parsers: CoinGecko, Binance 24h, klines; identity and timestamps', () => {
+  const now = Date.parse('2026-12-22T10:00:00Z');
+  const cg = parseCoinGecko([
+    { id: 'bitcoin', current_price: 95000, price_change_24h: 1900, high_24h: 96000, low_24h: 93000, market_cap: 1.9e12, total_volume: 5e10, market_cap_rank: 1, price_change_percentage_7d_in_currency: 3.2, last_updated: '2026-12-22T09:59:30.000Z', sparkline_in_7d: { price: [90000, 91000, 95000] } },
+    { id: 'ethereum', current_price: 3000, last_updated: 'bad' },
+    { id: 'not-a-coin', current_price: 1, last_updated: '2026-12-22T09:59:30.000Z' },
+  ], now);
+  assert.equal(cg.size, 1); const b = cg.get('btc')!;
+  assert.equal(b.price, 95000); assert.equal(b.prev, 93100); assert.equal(b.extra!.rank, 1); assert.equal(b.extra!.chg7d, 3.2); assert.deepEqual(b.spark, [90000, 91000, 95000]);
+  assert.throws(() => parseCoinGecko({ status: { error_message: 'rate limit' } }), /rate limit/);
+  const bn = parseBinance24h([{ symbol: 'ETHUSDT', lastPrice: '3000.50', openPrice: '2950', highPrice: '3010', lowPrice: '2900', closeTime: 1_800_000_000_000 }, { symbol: 'FOOUSDT', lastPrice: '1', closeTime: 1 }]);
+  assert.equal(bn.size, 1); assert.equal(bn.get('eth')!.price, 3000.5); assert.equal(bn.get('eth')!.prev, 2950);
+  assert.throws(() => parseBinance24h({ code: -1121, msg: 'Invalid symbol.' }), /Invalid symbol/);
+  assert.deepEqual(parseKlines([[1000, '1', '2', '0.5', '1.5', '10'], [2000, '1.5', '2', '1', '0', '1'], ['x', 'y']]), [[1000, 1.5]]);
+  assert.equal(Object.keys(COINS).length, 10);
+});

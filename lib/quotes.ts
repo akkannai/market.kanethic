@@ -7,6 +7,7 @@ import { STOOQ, getStooqQuote } from './stooq.ts';
 import { recordTicks } from './ticks.ts';
 import { calibrate, capturedRate, getIbja } from './ibja.ts';
 import { NSE_NAMES, fetchCnbc, fetchNse, fetchYahooBatch, type Batch } from './providers.ts';
+import { fetchBinance, fetchCoinGecko, isCrypto } from './crypto.ts';
 
 export type Quote = {
   id: string;
@@ -29,11 +30,13 @@ export type Quote = {
   checks: { source: string; price: number }[];
   agree: 'ok' | 'diff' | 'single';
   diffPct: number | null;
+  /** Crypto only */
+  extra?: { mcap: number | null; vol: number | null; chg7d: number | null; rank: number | null };
 };
 
 const WINDOW_MS = 30 * 60_000;
 /** Group mujab maximum swikarya fer (%): futures vachche contract month no fer hoy, FX ma ECB daily reference chhe. */
-export const TOLERANCE_PCT: Record<string, number> = { india: 0.4, global: 0.4, fx: 1.0, commodity: 1.5, rates: 1.0 };
+export const TOLERANCE_PCT: Record<string, number> = { india: 0.4, global: 0.4, fx: 1.0, commodity: 1.5, rates: 1.0, crypto: 1.0 };
 
 export function crossCheck(
   primary: { price: number; time: number },
@@ -72,26 +75,34 @@ export function toQuote(inst: Instrument, raw: RawQuote, source: string, now = D
     state: now - r.time <= LIVE_WINDOW_MS ? 'live' : 'closed',
     spark: r.spark,
     source,
+    ...(raw.extra ? { extra: raw.extra } : {}),
     ...crossCheck(r, others.map((o) => (inst.yield ? { ...o, price: scaleYield({ ...raw, price: o.price }).price } : o)), TOLERANCE_PCT[inst.group] ?? 1, now),
   };
 }
 
 export async function getAllQuotes(): Promise<{ quotes: Record<string, Quote>; failed: string[] }> {
-  const direct = catalog.filter((i) => i.symbol);
+  const withSymbol = catalog.filter((i) => i.symbol);
+  const direct = catalog.filter((i) => !i.derived); // symbol vagar na (jem TON) CoinGecko/Binance thi aave
   const none = async (): Promise<Batch> => new Map();
-  const [results, nse, yb, cnbc, ecb] = await Promise.all([
-    pool(direct, 8, (i) => getSymbolQuote(i.symbol as string)),
+  const [v8, nse, yb, cnbc, ecb, cg, bn] = await Promise.all([
+    pool(withSymbol, 8, (i) => getSymbolQuote(i.symbol as string)),
     fetchNse().catch(none),
     fetchYahooBatch().catch(none),
     fetchCnbc().catch(none),
     getUsdSeries().catch(() => null),
+    fetchCoinGecko().catch(none),
+    fetchBinance().catch(none),
   ]);
+  const results = direct.map((i) => v8[withSymbol.indexOf(i)]);
   const quotes: Record<string, Quote> = {};
   const raws = new Map<string, RawQuote>();
   const failed: string[] = [];
   direct.forEach((inst, k) => {
     // Priority: NSE (official, Indian indices) > Yahoo chart (sparkline sathe) > Yahoo batch > CNBC
+    const crypto = isCrypto(inst.id);
     const picks: [RawQuote | undefined, string][] = [
+      [crypto ? cg.get(inst.id) : undefined, 'CoinGecko'],
+      [crypto ? bn.get(inst.id) : undefined, 'Binance'],
       [NSE_NAMES[inst.id] ? nse.get(inst.id) : undefined, 'NSE India'],
       [results[k], 'Yahoo Finance'],
       [yb.get(inst.id), 'Yahoo Finance (batch)'],

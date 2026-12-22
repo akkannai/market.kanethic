@@ -93,3 +93,9 @@ Verified (offline, fixtures + real MariaDB): parsing, 1D/returns maths, weekend 
 **Job `metrics`:** nav-fetch ma navi NAV aave pachhi auto chale (background); `/admin` ma *Recompute ratios*; cron mate optional: `curl -fsS -X POST -H "Authorization: Bearer YOUR_CRON_SECRET" "https://market.kanethic.com/api/cron/metrics"`. Result `scheme_metrics` table ma (fakat active schemes). Scheme page par ratio pote j taaji history thi gane che.
 
 **Limit:** ratios mate ≥1 varsh no NAV history joie (3Y/5Y mate te mujab); backfill purun thay pachhi j badha dekhase. Beta/Alpha/Tracking error/Capture (benchmark TRI joiye), TER/AUM (AMFI) Phase 2B ma.
+
+## 9. Crypto (market information only)
+
+- `/crypto` + dara coin no instrument page (chart 1D…Max, alerts, watchlist). Coins: BTC, ETH, XRP, BNB, SOL, DOGE, TRX, ADA, LTC, TON (`lib/instruments.ts` + `lib/crypto.ts`).
+- Data: **CoinGecko** (price, market cap, 7d, sparkline) primary; **Binance public market data** (`data-api.binance.vision`, USDT pairs) cross-check + chart history; Yahoo (BTC-USD…) cross-check. ₹ price = USD × USD/INR (indicative).
+- Disclaimer dara crypto page par; Mutual Fund CTA ("Talk to Kanethic") crypto pages par nathi. Kanethic crypto ma deal / advice / distribution nathi karti — compliance sathe confirm karo.

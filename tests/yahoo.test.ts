@@ -51,5 +51,5 @@ test('toQuote: yield change in bps, x10 scale repaired', () => {
 
 test('catalog ids are unique and symbols or derived', () => {
   assert.equal(new Set(catalog.map((i) => i.id)).size, catalog.length);
-  assert.ok(catalog.every((i) => i.symbol || i.derived));
+  assert.ok(catalog.every((i) => i.symbol || i.derived || i.group === 'crypto')); // crypto (jem TON) CoinGecko/Binance thi
 });

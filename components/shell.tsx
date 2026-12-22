@@ -3,7 +3,7 @@ import { Bell, Moon, RefreshCw, Search, Sun, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { catalog, sections } from '@/lib/instruments';
+import { byId, catalog, sections } from '@/lib/instruments';
 import { istTime, nf, pctText } from '@/lib/format';
 import { dir } from './ui';
 import { useAlerts, useQuotes } from './providers';
@@ -147,6 +147,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const t = useT();
   const path = usePathname();
   const seg = path.split('/')[1];
+  // Crypto pages par Mutual Fund wali CTA nahi (Kanethic crypto ma deal nathi karti)
+  const onCrypto = seg === 'crypto' || (seg === 'instrument' && byId.get(path.split('/')[2])?.group === 'crypto');
   const active = path === '/' ? 'overview' : seg === 'instrument' ? '' : seg === 'fund' || seg === 'compare' ? 'mutual-funds' : seg;
   return (
     <>
@@ -156,7 +158,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <span className="brand-mark"><img src="/logo-icon.png" alt="" width={40} height={34} /></span>
             <span className="brand-text"><b>Kanethic</b><small>Market Hub</small></span>
           </Link>
-          <div className="actions"><SearchBox /><LiveClock /><LangToggle /><ThemeToggle /><TalkToUs compact /></div>
+          <div className="actions"><SearchBox /><LiveClock /><LangToggle /><ThemeToggle />{!onCrypto && <TalkToUs compact />}</div>
         </div>
         <nav className="nav-row" aria-label="Sections">
           <div className="nav">
@@ -169,7 +171,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <main className="page">{children}</main>
       <AlertToasts />
-      {seg !== 'admin' && <FloatingCta />}
+      {seg !== 'admin' && !onCrypto && <FloatingCta />}
       <footer className="foot">
         <img src="/logo.png" alt="Kanethic — Invest With Discipline" className="foot-logo" width={120} height={120} />
         <div>

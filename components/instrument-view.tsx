@@ -7,6 +7,7 @@ import { byId, catalog } from '@/lib/instruments';
 import { istTime, nf, pctText, signed } from '@/lib/format';
 import { useQuotes } from './providers';
 import { useT } from './lang';
+import { CryptoDisclaimer, compactUsd, inrOf, inrText } from './crypto';
 import { Delta, Empty, InstrumentTable, Panel, Skel, StarButton, StateBadge, dir } from './ui';
 
 const RANGES = ['1d', '5d', '1m', '6m', '1y', '5y', '10y', 'max'] as const;
@@ -66,6 +67,15 @@ export function InstrumentView({ id }: { id: string }) {
         [t('Source'), q.source],
       ]
     : [];
+  if (q?.extra) {
+    // Crypto: 24x7 market, etle "previous close / 52-week" nahi; 24h aadhare
+    const usd = (n: number | null) => (n === null ? '—' : `$${nf(n, inst.dp)}`);
+    stats.splice(0, stats.length,
+      [t('Market cap'), compactUsd(q.extra.mcap)], [t('24h volume'), compactUsd(q.extra.vol)], [t('7-day change'), q.extra.chg7d == null ? '—' : pctText(q.extra.chg7d)],
+      [t('Price 24h ago'), usd(q.prev)], [t('24h high'), usd(q.high)], [t('24h low'), usd(q.low)],
+      [t('As of'), `${istTime(q.time, true)} IST`], [t('Source'), q.source]);
+  }
+  const inr = inst.group === 'crypto' && q ? inrOf(q.price, quotes['usdinr']?.price) : null;
   const peers = catalog.filter((i) => i.group === inst.group && i.id !== id).slice(0, 5);
 
   return (
@@ -78,9 +88,10 @@ export function InstrumentView({ id }: { id: string }) {
         </div>
         <div className="inst-actions"><Link href={`/watchlist?alert=${id}`} className="btn"><Bell size={14} aria-hidden /> {t('Set alert')}</Link><StarButton id={id} /></div>
       </div>
+      {inst.group === 'crypto' && <CryptoDisclaimer compact />}
       <Panel title="" className="inst-panel">
         <div className="inst-price">
-          {q ? <><strong className="num big">{nf(q.price, inst.dp)}</strong><Delta inst={inst} q={q} size="lg" /><StateBadge q={q} /></> : loading ? <Skel h={44} w={240} /> : <span className="muted">{t('Price unavailable right now.')}</span>}
+          {q ? <><strong className="num big">{nf(q.price, inst.dp)}</strong><Delta inst={inst} q={q} size="lg" /><StateBadge q={q} />{inr !== null && <span className="muted small">≈ {inrText(inr)}</span>}</> : loading ? <Skel h={44} w={240} /> : <span className="muted">{t('Price unavailable right now.')}</span>}
         </div>
         <div className="range-bar">
           <div className="seg">{RANGES.map((r) => <button key={r} className={range === r ? 'on' : ''} onClick={() => setRange(r)}>{r.toUpperCase()}</button>)}</div>

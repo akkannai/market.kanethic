@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { sections } from '@/lib/instruments';
+import { CryptoPage } from '@/components/crypto';
 import { CalculatorsPage } from '@/components/calculators';
 import { CalendarPage, CommoditiesPage, CurrenciesPage, GlobalPage, IndiaPage, NewsPage, SourcesPage, WatchlistPage } from '@/components/sections';
 
 const pages: Record<string, () => React.ReactNode> = {
   india: IndiaPage, global: GlobalPage, currencies: CurrenciesPage, commodities: CommoditiesPage,
-  calculators: CalculatorsPage, news: NewsPage, calendar: CalendarPage, watchlist: WatchlistPage, sources: SourcesPage,
+  calculators: CalculatorsPage, crypto: CryptoPage, news: NewsPage, calendar: CalendarPage, watchlist: WatchlistPage, sources: SourcesPage,
 };
 
 export const dynamicParams = false;

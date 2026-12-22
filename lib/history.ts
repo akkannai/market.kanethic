@@ -7,6 +7,7 @@ import { RANGES, getHistory, yahooCooldown, type HistoryPoint, type RangeKey } f
 import { goldInrPer10g, silverInrPerKg } from './bullion.ts';
 import { getTicks } from './ticks.ts';
 import { getCalibration } from './ibja.ts';
+import { COINS, binanceHistory, isCrypto } from './crypto.ts';
 
 const DAY = 86400_000;
 const TIMEOUT = () => Number(process.env.UPSTREAM_TIMEOUT_MS) || 8000;
@@ -113,6 +114,7 @@ async function fxHistory(base: string, quote: string, range: RangeKey): Promise<
 // ------------------------------------------------------------------ chain
 async function chain(inst: Instrument, range: RangeKey): Promise<History> {
   const tries: [string, () => Promise<HistoryPoint[]>][] = [];
+  if (isCrypto(inst.id)) tries.push(['Binance (USDT pair)', () => binanceHistory(COINS[inst.id].bn, range)]); // intraday + full history, Yahoo vagar pan
   if (inst.symbol && !yahooCooldown()) tries.push(['Yahoo Finance', () => getHistory(inst.symbol as string, range)]);
   if (range === '1d') {
     tries.push(['Collected by this site', async () => {

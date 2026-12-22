@@ -167,4 +167,8 @@ export const gu: Record<string, string> = {
   '1Y return': '1 વર્ષનું રિટર્ન', '3Y return (CAGR)': '3 વર્ષનું રિટર્ન (CAGR)', '5Y return (CAGR)': '5 વર્ષનું રિટર્ન (CAGR)', 'Std deviation 3Y': 'સ્ટા. ડેવિએશન 3Y', 'Sharpe 3Y': 'શાર્પ 3Y', 'Max drawdown 3Y': 'મહત્તમ ડ્રૉડાઉન 3Y',
   'SIP invested': 'SIP રોકાણ', 'SIP value today': 'SIP આજનું મૂલ્ય', '₹1 lakh invested then → today': '₹1 લાખ ત્યારે રોકેલા → આજે', 'Std dev 3Y %': 'સ્ટા. ડેવિએશન 3Y %', 'Max DD 3Y %': 'મહત્તમ DD 3Y %', 'Current DD %': 'હાલનું DD %', 'Rolling 1Y median %': 'રોલિંગ 1Y મધ્યક %',
   'Ratios are unavailable right now.': 'હાલમાં રેશિયો ઉપલબ્ધ નથી.', 'Calculated from daily NAV history. Blank = not enough history.': 'દૈનિક NAV ઇતિહાસ પરથી ગણેલ. ખાલી = પૂરતો ઇતિહાસ નથી.', 'Returns': 'રિટર્ન',
+  // Crypto
+  'Crypto': 'ક્રિપ્ટો', 'Prices of large crypto assets — market information only.': 'મોટા ક્રિપ્ટો એસેટના ભાવ — ફક્ત બજાર માહિતી.', 'Top crypto assets': 'ટોપ ક્રિપ્ટો એસેટ', 'Coin': 'કોઈન', 'Price (USD)': 'ભાવ (USD)', 'Price (₹, approx)': 'ભાવ (₹, અંદાજિત)', 'Market cap': 'માર્કેટ કેપ', '24h volume': '24 કલાક વોલ્યુમ', '7-day change': '7 દિવસનો ફેરફાર', 'Price 24h ago': '24 કલાક પહેલાંનો ભાવ', '24h high': '24 કલાકનો ઊંચો', '24h low': '24 કલાકનો નીચો',
+  'Crypto assets are unregulated and highly volatile.': 'ક્રિપ્ટો એસેટ નિયંત્રિત નથી અને ખૂબ અસ્થિર છે.', 'Kanethic does not deal in, advise on or distribute crypto assets. For information only.': 'કેનેથિક ક્રિપ્ટો એસેટમાં વ્યવહાર, સલાહ કે વિતરણ કરતી નથી. ફક્ત માહિતી માટે.',
+  'Prices are market references, not offers to buy or sell. You may lose all the money you put in.': 'ભાવ બજાર સંદર્ભ છે, ખરીદ-વેચાણની ઑફર નથી. તમે રોકેલા બધા પૈસા ગુમાવી શકો છો.',
 };

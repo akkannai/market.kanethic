@@ -1,6 +1,6 @@
 // Aa ek j file thi instruments add / remove thay che.
 // Navo instrument: ek line umero (symbol = Yahoo Finance symbol). Kadhva: line delete karo.
-export type Group = 'india' | 'global' | 'fx' | 'commodity' | 'rates';
+export type Group = 'india' | 'global' | 'fx' | 'commodity' | 'rates' | 'crypto';
 
 export type Instrument = {
   id: string;
@@ -106,6 +106,18 @@ export const catalog: Instrument[] = [
   { id: 'natgas', name: 'Natural gas (Henry Hub)', symbol: 'NG=F', group: 'commodity', region: 'United States', currency: 'USD', unit: 'USD / MMBtu', kind: 'Futures', dp: 3 },
   { id: 'copper', name: 'Copper (COMEX)', symbol: 'HG=F', group: 'commodity', region: 'United States', currency: 'USD', unit: 'USD / lb', kind: 'Futures', dp: 4 },
 
+  // ---- Crypto (information only: unregulated, not offered by Kanethic)
+  { id: 'btc', name: 'Bitcoin', symbol: 'BTC-USD', group: 'crypto', region: 'Global', currency: 'USD', unit: 'USD', kind: 'Crypto', dp: 2 },
+  { id: 'eth', name: 'Ethereum', symbol: 'ETH-USD', group: 'crypto', region: 'Global', currency: 'USD', unit: 'USD', kind: 'Crypto', dp: 2 },
+  { id: 'xrp', name: 'XRP', symbol: 'XRP-USD', group: 'crypto', region: 'Global', currency: 'USD', unit: 'USD', kind: 'Crypto', dp: 4 },
+  { id: 'bnb', name: 'BNB', symbol: 'BNB-USD', group: 'crypto', region: 'Global', currency: 'USD', unit: 'USD', kind: 'Crypto', dp: 2 },
+  { id: 'sol', name: 'Solana', symbol: 'SOL-USD', group: 'crypto', region: 'Global', currency: 'USD', unit: 'USD', kind: 'Crypto', dp: 2 },
+  { id: 'doge', name: 'Dogecoin', symbol: 'DOGE-USD', group: 'crypto', region: 'Global', currency: 'USD', unit: 'USD', kind: 'Crypto', dp: 5 },
+  { id: 'trx', name: 'TRON', symbol: 'TRX-USD', group: 'crypto', region: 'Global', currency: 'USD', unit: 'USD', kind: 'Crypto', dp: 5 },
+  { id: 'ada', name: 'Cardano', symbol: 'ADA-USD', group: 'crypto', region: 'Global', currency: 'USD', unit: 'USD', kind: 'Crypto', dp: 4 },
+  { id: 'ltc', name: 'Litecoin', symbol: 'LTC-USD', group: 'crypto', region: 'Global', currency: 'USD', unit: 'USD', kind: 'Crypto', dp: 2 },
+  { id: 'ton', name: 'Toncoin', group: 'crypto', region: 'Global', currency: 'USD', unit: 'USD', kind: 'Crypto', dp: 3 },
+
   // ---- Rates / dollar
   { id: 'us10y', name: 'U.S. 10Y Treasury yield', symbol: '^TNX', group: 'rates', region: 'United States', currency: 'USD', unit: '%', kind: 'Yield', dp: 3, yield: true },
   { id: 'dxy', name: 'U.S. Dollar Index', symbol: 'DX-Y.NYB', group: 'rates', region: 'United States', currency: 'USD', unit: 'index points', kind: 'Index', dp: 3 },
@@ -120,6 +132,7 @@ export const sections: { slug: string; label: string; nav?: boolean }[] = [
   { slug: 'global', label: 'Global' },
   { slug: 'currencies', label: 'Currencies' },
   { slug: 'commodities', label: 'Commodities' },
+  { slug: 'crypto', label: 'Crypto' },
   { slug: 'mutual-funds', label: 'Mutual Funds' },
   { slug: 'calculators', label: 'Calculators' },
   { slug: 'news', label: 'News' },
