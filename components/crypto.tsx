@@ -71,7 +71,7 @@ function Row({ inst, q, n, usdinr, loading }: { inst: Instrument; q?: Quote; n: 
   const d7 = q?.extra?.chg7d ?? null;
   return (
     <tr>
-      <td className="muted num">{q?.extra?.rank ?? n}</td>
+      <td className="muted num" title={q?.extra?.rank ? `CoinGecko market-cap rank #${q.extra.rank}` : undefined}>{n}</td>
       <td>
         <Link href={`/instrument/${inst.id}`} className="name">{inst.name}</Link>
         <span className="sub">{inst.id.toUpperCase()}{q && q.agree === 'ok' ? ' · ✓ cross-checked' : ''}</span>

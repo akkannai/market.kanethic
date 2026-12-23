@@ -376,5 +376,5 @@ details.how { padding: 8px 20px 16px; color: var(--muted); font-size: 13px; } de
 .disclaimer-box svg { color: var(--warn); flex: none; margin-top: 2px; }
 .crypto-tbl td:first-child, .crypto-tbl th:first-child { min-width: 0; width: 36px; padding-right: 0; }
 
-.only-sm { display: none; }
-@media (max-width: 640px) { .only-sm { display: block; } .crypto-tbl th, .crypto-tbl td { padding-left: 10px; padding-right: 10px; } }
+.tbl .only-sm { display: none; }
+@media (max-width: 640px) { .tbl .only-sm { display: block; } .crypto-tbl th, .crypto-tbl td { padding-left: 10px; padding-right: 10px; } }
