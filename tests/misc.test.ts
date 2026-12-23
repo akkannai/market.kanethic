@@ -232,3 +232,8 @@ test('IBJA: real homepage text (carousel per-gram + rates table); falls back to 
   assert.equal(parseIbja('<html>Gold 999 1,47,120 1,47,550 Gold 995 1,46,000</html>').gold, 147550); // juno label style
   assert.throws(() => parseIbja('<html>nothing here</html>'), /not found/);
 });
+
+test('NSE Indices: new site returns a plain JSON array (newest first)', () => {
+  const rows = [{ INDEX_NAME: 'Nifty 50', HistoricalDate: '10 Jan 2001', CLOSE: '1287.30' }, { INDEX_NAME: 'Nifty 50', HistoricalDate: '09 Jan 2001', CLOSE: '1311.65' }];
+  assert.deepEqual(parseNiftyIndices(rows), [[Date.UTC(2001, 0, 9), 1311.65], [Date.UTC(2001, 0, 10), 1287.3]]);
+});

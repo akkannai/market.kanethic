@@ -82,7 +82,8 @@ async function nseHistory(name: string, range: RangeKey): Promise<HistoryPoint[]
 
 // ------------------------------------------------------------------ niftyindices.com (NSE Indices Ltd): 1990s thi daily close -- Yahoo 2007 thi j aape
 export function parseNiftyIndices(json: any): HistoryPoint[] {
-  const raw = typeof json?.d === 'string' ? JSON.parse(json.d) : json?.d;
+  const body = json && !Array.isArray(json) && 'd' in json ? json.d : json;
+  const raw = typeof body === 'string' ? JSON.parse(body) : body;
   if (!Array.isArray(raw)) throw new Error('Unexpected NSE Indices format');
   const pts: HistoryPoint[] = [];
   for (const r of raw) {
@@ -107,10 +108,11 @@ async function niftyIndicesCookie(): Promise<string> {
 
 export async function niftyIndicesWindow(name: string, from: number, to: number): Promise<HistoryPoint[]> {
   const cookie = await niftyIndicesCookie().catch(() => '');
-  const body = JSON.stringify({ cinfo: JSON.stringify({ name, startDate: dMonY(from), endDate: dMonY(to), indexName: name }) });
-  const res = await fetch('https://www.niftyindices.com/Backpage.aspx/getHistoricaldatatabletoString', {
-    method: 'POST', body,
-    headers: { 'content-type': 'application/json; charset=UTF-8', accept: 'application/json, text/javascript, */*; q=0.01', origin: 'https://www.niftyindices.com', referer: 'https://www.niftyindices.com/reports/historical-data', 'x-requested-with': 'XMLHttpRequest', 'user-agent': NI_UA, ...(cookie ? { cookie } : {}) },
+  // Site na pota na JS (IISLComponet.js HistoricalData) jevi j request: cinfo = single-quote pseudo-JSON string
+  const cinfo = `{'name':'${name}','startDate':'${dMonY(from)}','endDate':'${dMonY(to)}','indexName':'${name}'}`;
+  const res = await fetch('https://www.niftyindices.com/BackPage/getHistoricaldatatabletoString', {
+    method: 'POST', body: JSON.stringify({ cinfo }),
+    headers: { 'content-type': 'application/json; charset=utf-8', accept: 'application/json, text/javascript, */*; q=0.01', origin: 'https://www.niftyindices.com', referer: 'https://www.niftyindices.com/reports/historical-data', 'x-requested-with': 'XMLHttpRequest', 'user-agent': NI_UA, ...(cookie ? { cookie } : {}) },
     signal: AbortSignal.timeout(Math.max(TIMEOUT(), 15_000)), cache: 'no-store',
   });
   const text = await res.text();

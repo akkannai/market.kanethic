@@ -43,11 +43,11 @@ const mfapi = (code) => {
 globalThis.fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' ? input : input.url ?? String(input));
   if (url.hostname.includes('niftyindices.com')) {
-    const cinfo = JSON.parse(JSON.parse(init.body).cinfo); const MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const cinfo = JSON.parse(JSON.parse(init.body).cinfo.replace(/'/g, '"')); const MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const pd = (x) => { const [d, m, y] = x.split('-'); return Date.UTC(+y, MONS.indexOf(m), +d); };
     const a = pd(cinfo.startDate), b = pd(cinfo.endDate), rows = [];
     for (let t = Math.max(a, Date.UTC(1996, 0, 1)); t <= b; t += 86400e3) { const dt = new Date(t); if (dt.getUTCDay() % 6 === 0) continue; rows.push({ HistoricalDate: `${String(dt.getUTCDate()).padStart(2, '0')} ${MONS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`, CLOSE: (900 + (t - Date.UTC(1996, 0, 1)) / 86400e3 * 0.9).toFixed(2) }); }
-    return json({ d: JSON.stringify(rows) });
+    return json(rows.reverse());
   }
   if (url.hostname.includes('coingecko.com')) {
     if (process.env.MOCK_CG_FAIL) return new Response('rate limited', { status: 429 });
