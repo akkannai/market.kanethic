@@ -84,6 +84,23 @@ export async function GET() {
         return { name: 'NSE Indices history (older Nifty data)', ok: rows.length > 100, status: 200, ms: Date.now() - t0, sample: `${rows.length} rows for 2001${rows[0] ? `, first ${new Date(rows[0][0]).toISOString().slice(0, 10)}=${rows[0][1]}` : ''}` };
       } catch (e) { return { name: 'NSE Indices history (older Nifty data)', ok: false, status: 0, ms: Date.now() - t0, sample: e instanceof Error ? e.message : String(e) }; }
     })(),
+    (async () => {
+      // niftyindices.com ni site badlay hoy to aaj thi nava history endpoint ni jaankari male
+      const t0 = Date.now();
+      const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36';
+      try {
+        const base = 'https://www.niftyindices.com';
+        const page = await (await fetch(`${base}/reports/historical-data`, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(12_000), cache: 'no-store' })).text();
+        const srcs = [...new Set([...page.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map((m) => m[1]))].filter((u) => !/googletag|gtag|jquery\.min|bootstrap|facebook|analytics/i.test(u)).slice(0, 10);
+        const found = new Set<string>();
+        const grep = (txt: string) => { for (const m of txt.matchAll(/["'`]([^"'`\s<>]{4,160})["'`]/g)) if (/histor|Backpage|\.aspx|\.ashx|\/api\//i.test(m[1]) && !/\.(css|png|jpg|svg|woff)/i.test(m[1])) found.add(m[1]); };
+        grep(page);
+        for (const src of srcs) {
+          try { const u = new URL(src, base).toString(); const r = await fetch(u, { headers: { 'user-agent': UA }, signal: AbortSignal.timeout(10_000), cache: 'no-store' }); if (r.ok) grep((await r.text()).slice(0, 900_000)); } catch { /* skip */ }
+        }
+        return { name: 'NSE Indices — endpoint discovery', ok: found.size > 0, status: 200, ms: Date.now() - t0, sample: `scripts=${JSON.stringify(srcs.map((x) => x.slice(0, 70)))}; endpoints=${JSON.stringify([...found].slice(0, 20))}` };
+      } catch (e) { return { name: 'NSE Indices — endpoint discovery', ok: false, status: 0, ms: Date.now() - t0, sample: e instanceof Error ? e.message : String(e) }; }
+    })(),
     probeProvider('CoinGecko (crypto)', fetchCoinGecko),
     probeProvider('Binance (crypto price + history)', fetchBinance),
     probeProvider('NSE India (Indian indices)', fetchNse),
