@@ -1,6 +1,7 @@
 import { cached } from '@/lib/cache';
 import { fetchBinance, fetchCoinGecko } from '@/lib/crypto';
 import { parseIbja } from '@/lib/ibja';
+import { getCalendar } from '@/lib/calendar';
 import { yahooSession } from '@/lib/providers';
 import { niftyIndicesWindow } from '@/lib/history';
 import { FEEDS } from '@/lib/rss';
@@ -16,7 +17,6 @@ const TESTS: [string, string][] = [
   ['ECB / Frankfurter (FX fallback)', 'https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR'],
   ['mfapi.in', 'https://api.mfapi.in/mf/search?q=flexi'],
   ...FEEDS.map((f): [string, string] => [`RSS: ${f.name}`, f.url]),
-  ['Economic calendar', 'https://nfs.faireconomy.media/ff_calendar_thisweek.json'],
 ];
 
 async function probe([name, url]: [string, string]) {
@@ -100,6 +100,12 @@ export async function GET() {
         }
         return { name: 'NSE Indices — endpoint discovery', ok: found.size > 0, status: 200, ms: Date.now() - t0, sample: `scripts=${JSON.stringify(srcs.map((x) => x.slice(0, 70)))}; endpoints=${JSON.stringify([...found].slice(0, 20))}` };
       } catch (e) { return { name: 'NSE Indices — endpoint discovery', ok: false, status: 0, ms: Date.now() - t0, sample: e instanceof Error ? e.message : String(e) }; }
+    })(),
+    (async () => {
+      // Calendar source (faireconomy) 5 min ma 1 request j aape; etle site no cache vaaparie (direct hit karie to 429 aave)
+      const t0 = Date.now();
+      try { const c = await getCalendar(); return { name: 'Economic calendar (via site cache)', ok: c.events.length > 0, status: 200, ms: Date.now() - t0, sample: `${c.events.length} events${c.stale ? ' (STALE: last fetch failed)' : ''}` }; }
+      catch (e) { return { name: 'Economic calendar (via site cache)', ok: false, status: 0, ms: Date.now() - t0, sample: e instanceof Error ? e.message : String(e) }; }
     })(),
     probeProvider('CoinGecko (crypto)', fetchCoinGecko),
     probeProvider('Binance (crypto price + history)', fetchBinance),
