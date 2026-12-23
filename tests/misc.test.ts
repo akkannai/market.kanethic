@@ -219,3 +219,16 @@ test('NSE Indices (niftyindices.com) parser: d is a JSON string, dates with spac
   assert.deepEqual(parseNiftyIndices({ d: '[]' }), []);
   assert.throws(() => parseNiftyIndices({ d: 'not-array' }), /Unexpected|JSON/);
 });
+
+test('IBJA: real homepage text (carousel per-gram + rates table); falls back to label style', () => {
+  const real = `<div>Gold Rate for India --> --> 999 Purity 12364 (1 Gram) 995 Purity 12315 (1 Gram) 916 Purity 11326 (1 Gram) 750 Purity 9265 (1 Gram)</div>
+    <table><tr><th>Date</th><th>Gold 999</th><th>Gold 995</th><th>Gold 916</th><th>Gold 750</th><th>Gold 585</th><th>Silver 999</th><th>Platinum 999</th></tr>
+    <tr><td>22/12/2026</td><td>123539</td><td>123044</td><td>113162</td><td>92654</td><td>72270</td><td>231500</td><td>61234</td></tr>
+    <tr><td>22/12/2026</td><td>123640</td><td>123145</td><td>113254</td><td>92730</td><td>72329</td><td>232800</td><td>61300</td></tr>
+    <tr><td>19/12/2026</td><td>122000</td><td>121500</td><td>111700</td><td>91500</td><td>71400</td><td>229000</td><td>60000</td></tr></table>`;
+  const r = parseIbja(real);
+  assert.equal(r.gold, 123640); assert.equal(r.silver, 232800); // PM row (carousel sathe mel khay) nu silver
+  assert.deepEqual(parseIbja('<table><tr><td>22/12/2026</td><td>123539</td><td>123044</td><td>113162</td><td>92654</td><td>72270</td></tr></table>'), { gold: 123539, silver: undefined });
+  assert.equal(parseIbja('<html>Gold 999 1,47,120 1,47,550 Gold 995 1,46,000</html>').gold, 147550); // juno label style
+  assert.throws(() => parseIbja('<html>nothing here</html>'), /not found/);
+});

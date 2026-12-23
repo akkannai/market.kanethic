@@ -6,10 +6,30 @@ import { recordError, recordOk } from './health.ts';
 export type Ibja = { gold?: number; silver?: number };
 
 const NUM = /\d{1,3}(?:,\d{2,3})+|\d{5,7}/g;
+const plain = (html: string) => html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
 
-/** HTML mathi "Gold 999" / "Silver 999" pachhi na (chhella ek-be) 5+ digit numbers. Chhello = latest (PM) rate. */
+/**
+ * ibjarates.com homepage ni text: (1) "999 Purity 12364 (1 Gram)" = latest per-gram rate, (2) rates table:
+ * "... Platinum 999 22/12/2026 123539 123044 113162 92654 72270 <silver> ..." = Gold 999/995/916/750/585, Silver 999 (per kg).
+ * Gold = carousel per-gram x 10 (latest); Silver = table row jenu gold999 carousel ni sauthi nazdik hoy.
+ */
 export function parseIbja(html: string): Ibja {
-  const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+  const text = plain(html);
+  const rows = [...text.matchAll(/(\d{1,2}\/\d{1,2}\/\d{4})\s+((?:\d{4,7}(?:\.\d+)?\s+){5,9})/g)].map((m) => ({ date: m[1], n: m[2].trim().split(/\s+/).map(Number) }))
+    .filter((r) => r.n.length >= 5 && r.n[0] >= 20_000 && r.n[0] <= 1_000_000);
+  const g = /999\s*Purity\s*(\d{4,6}(?:\.\d+)?)\s*\(\s*1\s*Gram\s*\)/i.exec(text);
+  const perGram = g ? Number(g[1]) * 10 : undefined;
+  let gold = perGram && perGram >= 20_000 && perGram <= 1_000_000 ? perGram : undefined;
+  let row = rows[0];
+  if (rows.length && gold) row = rows.reduce((best, r) => (Math.abs(r.n[0] - gold!) < Math.abs(best.n[0] - gold!) ? r : best), rows[0]);
+  if (!gold && row) gold = row.n[0];
+  let silver = row && row.n.length >= 6 && row.n[5] >= 20_000 && row.n[5] <= 5_000_000 ? row.n[5] : undefined;
+  if (gold === undefined && silver === undefined) return parseIbjaLabels(text);
+  return { gold, silver };
+}
+
+/** Juno rit: "Gold 999 <rate> <rate>" labels pachhi no number (backup) */
+function parseIbjaLabels(text: string): Ibja {
   const pick = (label: RegExp, min: number, max: number): number | undefined => {
     const m = label.exec(text);
     if (!m) return undefined;

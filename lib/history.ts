@@ -96,15 +96,27 @@ export function parseNiftyIndices(json: any): HistoryPoint[] {
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const dMonY = (ms: number) => { const d = new Date(ms); return `${String(d.getUTCDate()).padStart(2, '0')}-${MON[d.getUTCMonth()]}-${d.getUTCFullYear()}`; };
 
+const NI_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36';
+async function niftyIndicesCookie(): Promise<string> {
+  const { value } = await cached('niftyindices-cookie', 15 * 60_000, async () => {
+    const res = await fetch('https://www.niftyindices.com/reports/historical-data', { headers: { 'user-agent': NI_UA, accept: 'text/html' }, signal: AbortSignal.timeout(Math.max(TIMEOUT(), 12_000)), cache: 'no-store' });
+    return res.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  });
+  return value;
+}
+
 export async function niftyIndicesWindow(name: string, from: number, to: number): Promise<HistoryPoint[]> {
+  const cookie = await niftyIndicesCookie().catch(() => '');
   const body = JSON.stringify({ cinfo: JSON.stringify({ name, startDate: dMonY(from), endDate: dMonY(to), indexName: name }) });
   const res = await fetch('https://www.niftyindices.com/Backpage.aspx/getHistoricaldatatabletoString', {
     method: 'POST', body,
-    headers: { 'content-type': 'application/json; charset=UTF-8', accept: 'application/json, text/javascript, */*; q=0.01', origin: 'https://www.niftyindices.com', referer: 'https://www.niftyindices.com/reports/historical-data', 'x-requested-with': 'XMLHttpRequest', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36' },
+    headers: { 'content-type': 'application/json; charset=UTF-8', accept: 'application/json, text/javascript, */*; q=0.01', origin: 'https://www.niftyindices.com', referer: 'https://www.niftyindices.com/reports/historical-data', 'x-requested-with': 'XMLHttpRequest', 'user-agent': NI_UA, ...(cookie ? { cookie } : {}) },
     signal: AbortSignal.timeout(Math.max(TIMEOUT(), 15_000)), cache: 'no-store',
   });
-  if (!res.ok) throw new Error(`NSE Indices HTTP ${res.status}`);
-  return parseNiftyIndices(await res.json());
+  const text = await res.text();
+  if (!res.ok) throw new Error(`NSE Indices HTTP ${res.status}: ${text.replace(/\s+/g, ' ').slice(0, 120)}`);
+  if (text.trimStart().startsWith('<')) throw new Error(`NSE Indices returned HTML (status ${res.status}, cookie ${cookie ? 'yes' : 'no'}): ${text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140)}`);
+  return parseNiftyIndices(JSON.parse(text));
 }
 
 /** `before` (ms) pehla no data, 1990 sudhi, 1 varsh ni window ma (3 samaante) */
