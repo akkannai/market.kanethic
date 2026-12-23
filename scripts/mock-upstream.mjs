@@ -42,6 +42,9 @@ const mfapi = (code) => {
 };
 globalThis.fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' ? input : input.url ?? String(input));
+  if (url.hostname === 'liveindexsa.niftyindices.com') {
+    return json({ data: [{ indexName: 'NIFTY 50', last: '24610.5', previousClose: '24593', open: '24600', high: '24650', low: '24580', yearHigh: '26000', yearLow: '21000', timeVal: '23-Dec-2026 15:40' }] });
+  }
   if (url.hostname.includes('niftyindices.com')) {
     const cinfo = JSON.parse(JSON.parse(init.body).cinfo.replace(/'/g, '"')); const MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const pd = (x) => { const [d, m, y] = x.split('-'); return Date.UTC(+y, MONS.indexOf(m), +d); };

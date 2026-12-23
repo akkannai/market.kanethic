@@ -7,7 +7,7 @@ import { niftyIndicesWindow } from '@/lib/history';
 import { FEEDS } from '@/lib/rss';
 import { fetchAmfiText } from '@/lib/mf/jobs';
 import { parseNavAllFull } from '@/lib/mf/classify';
-import { fetchCnbc, fetchNse, fetchYahooBatch, type Batch } from '@/lib/providers';
+import { fetchCnbc, fetchNiftyLive, fetchNse, fetchYahooBatch, type Batch } from '@/lib/providers';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,7 +39,9 @@ async function probeProvider(name: string, fn: () => Promise<Batch>) {
   try {
     const b = await fn();
     const [id, q] = [...b][0];
-    return { name, ok: true, status: 200, ms: Date.now() - t0, sample: `${b.size} instruments, e.g. ${id}=${q.price}` };
+    const ist = (ms: number) => new Date(ms + 5.5 * 3600_000).toISOString().replace('T', ' ').slice(5, 16);
+    const probe = ['nifty50', 'sensex'].filter((k) => b.has(k)).map((k) => `${k}=${b.get(k)!.price} @ ${ist(b.get(k)!.time)} IST`).join(', ');
+    return { name, ok: true, status: 200, ms: Date.now() - t0, sample: `${b.size} instruments, e.g. ${id}=${q.price}${probe ? `; ${probe}` : ''}` };
   } catch (e) {
     const c = (e as { cause?: { code?: string } })?.cause;
     return { name, ok: false, status: 0, ms: Date.now() - t0, sample: `${e instanceof Error ? e.message : e}${c?.code ? ` (${c.code})` : ''}` };
@@ -109,6 +111,7 @@ export async function GET() {
     })(),
     probeProvider('CoinGecko (crypto)', fetchCoinGecko),
     probeProvider('Binance (crypto price + history)', fetchBinance),
+    probeProvider('NSE Indices live (official, no cookie)', fetchNiftyLive),
     probeProvider('NSE India (Indian indices)', fetchNse),
     probeProvider('CNBC (global indices/commodities)', fetchCnbc),
     probeProvider('Yahoo batch quote (cookie+crumb)', fetchYahooBatch),

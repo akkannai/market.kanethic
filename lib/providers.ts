@@ -78,6 +78,42 @@ export async function fetchNse(): Promise<Batch> {
   }
 }
 
+// ---------------------------------------------------------------- NSE Indices Ltd live feed (official, no cookie): liveindexsa.niftyindices.com
+const NI_LIVE_NAMES: Record<string, string> = {
+  nifty50: 'NIFTY 50', banknifty: 'NIFTY BANK', midcap100: 'NIFTY MIDCAP 100', smallcap100: 'NIFTY SMLCAP 100', it: 'NIFTY IT', auto: 'NIFTY AUTO',
+  pharma: 'NIFTY PHARMA', financial: 'NIFTY FIN SERVICE', fmcg: 'NIFTY FMCG', metal: 'NIFTY METAL', realty: 'NIFTY REALTY', energy: 'NIFTY ENERGY', psubank: 'NIFTY PSU BANK',
+};
+
+export function parseNiftyLive(json: any): Batch {
+  const rows = json?.data;
+  if (!Array.isArray(rows)) throw new Error(`Unexpected NSE live format (keys: ${Object.keys(json ?? {}).slice(0, 6).join(',') || 'none'})`);
+  const byName = new Map<string, any>(rows.map((r: any) => [String(r.indexName).toUpperCase().trim(), r]));
+  const out: Batch = new Map();
+  for (const [id, name] of Object.entries(NI_LIVE_NAMES)) {
+    const r = byName.get(name);
+    const price = pos(r?.last), t = typeof r?.timeVal === 'string' ? nseTime(r.timeVal) : null;
+    if (!r || price === null || t === null) continue;
+    out.set(id, { price, prev: pos(r.previousClose), open: pos(r.open), high: pos(r.high), low: pos(r.low), w52h: pos(r.yearHigh), w52l: pos(r.yearLow), time: t, spark: [] });
+  }
+  if (!out.size) throw new Error('No NSE live indices matched');
+  return out;
+}
+
+export async function fetchNiftyLive(): Promise<Batch> {
+  try {
+    const res = await fetch('https://liveindexsa.niftyindices.com/jsonfiles/LiveIndicesWatch.json', {
+      headers: { 'user-agent': BROWSER_UA, accept: 'application/json', referer: 'https://www.niftyindices.com/' }, signal: AbortSignal.timeout(TIMEOUT()), cache: 'no-store',
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const b = parseNiftyLive(await res.json());
+    recordOk('NSE Indices live');
+    return b;
+  } catch (e) {
+    recordError('NSE Indices live', e);
+    throw e;
+  }
+}
+
 export type StockRow = { symbol: string; price: number; prev: number; time: number };
 export function parseNseStocks(json: any): StockRow[] {
   const stamp = typeof json?.timestamp === 'string' ? nseTime(json.timestamp) : Date.now();

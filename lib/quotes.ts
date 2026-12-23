@@ -6,7 +6,7 @@ import { getUsdSeries, pairFromSeries } from './ecb.ts';
 import { STOOQ, getStooqQuote } from './stooq.ts';
 import { recordTicks } from './ticks.ts';
 import { calibrate, capturedRate, getIbja } from './ibja.ts';
-import { NSE_NAMES, fetchCnbc, fetchNse, fetchYahooBatch, type Batch } from './providers.ts';
+import { NSE_NAMES, fetchCnbc, fetchNiftyLive, fetchNse, fetchYahooBatch, type Batch } from './providers.ts';
 import { fetchBinance, fetchCoinGecko, isCrypto } from './crypto.ts';
 
 export type Quote = {
@@ -84,9 +84,10 @@ export async function getAllQuotes(): Promise<{ quotes: Record<string, Quote>; f
   const withSymbol = catalog.filter((i) => i.symbol);
   const direct = catalog.filter((i) => !i.derived); // symbol vagar na (jem TON) CoinGecko/Binance thi aave
   const none = async (): Promise<Batch> => new Map();
-  const [v8, nse, yb, cnbc, ecb, cg, bn] = await Promise.all([
+  const [v8, nse, nl, yb, cnbc, ecb, cg, bn] = await Promise.all([
     pool(withSymbol, 8, (i) => getSymbolQuote(i.symbol as string)),
     fetchNse().catch(none),
+    fetchNiftyLive().catch(none),
     fetchYahooBatch().catch(none),
     fetchCnbc().catch(none),
     getUsdSeries().catch(() => null),
@@ -103,6 +104,7 @@ export async function getAllQuotes(): Promise<{ quotes: Record<string, Quote>; f
     const picks: [RawQuote | undefined, string][] = [
       [crypto ? cg.get(inst.id) : undefined, 'CoinGecko'],
       [crypto ? bn.get(inst.id) : undefined, 'Binance'],
+      [nl.get(inst.id), 'NSE Indices (official live)'],
       [NSE_NAMES[inst.id] ? nse.get(inst.id) : undefined, 'NSE India'],
       [results[k], 'Yahoo Finance'],
       [yb.get(inst.id), 'Yahoo Finance (batch)'],

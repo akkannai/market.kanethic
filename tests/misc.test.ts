@@ -237,3 +237,16 @@ test('NSE Indices: new site returns a plain JSON array (newest first)', () => {
   const rows = [{ INDEX_NAME: 'Nifty 50', HistoricalDate: '10 Jan 2001', CLOSE: '1287.30' }, { INDEX_NAME: 'Nifty 50', HistoricalDate: '09 Jan 2001', CLOSE: '1311.65' }];
   assert.deepEqual(parseNiftyIndices(rows), [[Date.UTC(2001, 0, 9), 1311.65], [Date.UTC(2001, 0, 10), 1287.3]]);
 });
+
+import { parseNiftyLive } from '../lib/providers.ts';
+test('NSE Indices live feed (liveindexsa LiveIndicesWatch.json)', () => {
+  const b = parseNiftyLive({ data: [
+    { indexName: 'NIFTY 50', last: '25526', previousClose: '25465.2', open: '25409.6', high: '25526', low: '25312.4', yearHigh: '26373.2', yearLow: '22179.9', timeVal: '23-Dec-2026 15:40' },
+    { indexName: 'NIFTY FIN SERVICE', last: '28378.75', previousClose: '28250.8', timeVal: '23-Dec-2026 15:40' },
+  ] });
+  assert.equal(b.get('nifty50')!.price, 25526);
+  assert.equal(b.get('nifty50')!.prev, 25465.2);
+  assert.equal(b.get('nifty50')!.time, Date.UTC(2026, 11, 23, 10, 10)); // 15:40 IST
+  assert.equal(b.get('financial')!.price, 28378.75);
+  assert.throws(() => parseNiftyLive({}), /Unexpected NSE live/);
+});
