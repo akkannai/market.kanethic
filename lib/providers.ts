@@ -154,7 +154,7 @@ export function parseYahooQuotes(json: any): Batch {
   return out;
 }
 
-async function yahooCrumb(): Promise<{ cookie: string; crumb: string }> {
+export async function yahooSession(): Promise<{ cookie: string; crumb: string }> {
   const { value } = await cached('yahoo-crumb', 25 * 60_000, async () => {
     const h = { 'user-agent': BROWSER_UA, 'accept-language': 'en-US,en;q=0.9' };
     const c = await fetch('https://fc.yahoo.com/', { headers: h, signal: AbortSignal.timeout(TIMEOUT()), cache: 'no-store', redirect: 'manual' });
@@ -171,7 +171,7 @@ async function yahooCrumb(): Promise<{ cookie: string; crumb: string }> {
 
 export async function fetchYahooBatch(): Promise<Batch> {
   try {
-    const { cookie, crumb } = await yahooCrumb();
+    const { cookie, crumb } = await yahooSession();
     const symbols = catalog.map((i) => i.symbol).filter(Boolean).join(',');
     const res = await fetch(`https://query1.finance.yahoo.com/v7/finance/quote?symbols=${encodeURIComponent(symbols)}&crumb=${encodeURIComponent(crumb)}`, {
       headers: { 'user-agent': BROWSER_UA, accept: 'application/json', cookie }, signal: AbortSignal.timeout(TIMEOUT()), cache: 'no-store',

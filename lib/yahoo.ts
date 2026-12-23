@@ -1,5 +1,6 @@
 import { cached } from './cache.ts';
 import { recordError, recordOk } from './health.ts';
+import { yahooSession } from './providers.ts';
 
 const HOSTS = ['https://query1.finance.yahoo.com', 'https://query2.finance.yahoo.com'];
 const SOURCE = 'Yahoo Finance';
@@ -91,12 +92,14 @@ export const yahooCooldown = () => Math.max(0, blockedUntil - Date.now());
 async function fetchChart(symbol: string, range: string, interval: string): Promise<any> {
   if (Date.now() < blockedUntil) throw new Error('Yahoo rate-limited (cooling down)');
   const timeout = Number(process.env.UPSTREAM_TIMEOUT_MS) || 8000;
+  // Cookie + crumb (jem batch quote ma): datacenter IP par cookie vagar ni chart request 429 aape che, cookie sathe ghani vaar chale
+  const sess = await yahooSession().catch(() => null);
   let lastErr: unknown;
   for (const host of HOSTS) {
     try {
-      const url = `${host}/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&includePrePost=false`;
+      const url = `${host}/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&includePrePost=false${sess ? `&crumb=${encodeURIComponent(sess.crumb)}` : ''}`;
       const res = await fetch(url, {
-        headers: { 'user-agent': UA, accept: 'application/json' },
+        headers: { 'user-agent': sess ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36' : UA, accept: 'application/json', ...(sess ? { cookie: sess.cookie } : {}) },
         signal: AbortSignal.timeout(timeout),
         cache: 'no-store',
       });

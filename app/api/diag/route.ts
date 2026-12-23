@@ -1,5 +1,7 @@
 import { cached } from '@/lib/cache';
-import { getIbja } from '@/lib/ibja';
+import { fetchBinance, fetchCoinGecko } from '@/lib/crypto';
+import { parseIbja } from '@/lib/ibja';
+import { FEEDS } from '@/lib/rss';
 import { fetchAmfiText } from '@/lib/mf/jobs';
 import { parseNavAllFull } from '@/lib/mf/classify';
 import { fetchCnbc, fetchNse, fetchYahooBatch, type Batch } from '@/lib/providers';
@@ -13,7 +15,7 @@ const TESTS: [string, string][] = [
   ['Stooq (fallback)', 'https://stooq.com/q/d/l/?s=%5Espx&i=d'],
   ['ECB / Frankfurter (FX fallback)', 'https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR'],
   ['mfapi.in', 'https://api.mfapi.in/mf/search?q=flexi'],
-  ['Economic Times RSS', 'https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms'],
+  ...FEEDS.map((f): [string, string] => [`RSS: ${f.name}`, f.url]),
   ['Economic calendar', 'https://nfs.faireconomy.media/ff_calendar_thisweek.json'],
 ];
 
@@ -48,14 +50,22 @@ export async function GET() {
   const { value, at } = await cached('diag', 60_000, async () => Promise.all([
     (async () => {
       const t0 = Date.now();
-      try { const r = await getIbja(); return { name: 'IBJA rates (gold/silver benchmark)', ok: true, status: 200, ms: Date.now() - t0, sample: `gold 999=${r.gold ?? 'n/a'}, silver 999=${r.silver ?? 'n/a'}` }; }
-      catch (e) { return { name: 'IBJA rates (gold/silver benchmark)', ok: false, status: 0, ms: Date.now() - t0, sample: e instanceof Error ? e.message : String(e) }; }
+      try {
+        const res = await fetch('https://ibjarates.com/', { headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36', accept: 'text/html' }, signal: AbortSignal.timeout(12_000), cache: 'no-store' });
+        const html = await res.text();
+        const text = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+        const i = text.search(/gold\s*999|24\s*(kt|k|carat)/i);
+        const parsed = (() => { try { return JSON.stringify(parseIbja(html)); } catch (e) { return String((e as Error).message); } })();
+        return { name: 'IBJA rates (gold/silver benchmark)', ok: res.ok && parsed.startsWith('{') && !parsed.includes('not found'), status: res.status, ms: Date.now() - t0, sample: `parsed=${parsed}; html ${html.length} bytes, text ${text.length}; around gold: ${JSON.stringify(i >= 0 ? text.slice(Math.max(0, i - 60), i + 260) : text.slice(0, 260))}` };
+      } catch (e) { return { name: 'IBJA rates (gold/silver benchmark)', ok: false, status: 0, ms: Date.now() - t0, sample: e instanceof Error ? e.message : String(e) }; }
     })(),
     (async () => {
       const t0 = Date.now();
       try { const text = await fetchAmfiText(); const { rows, skipped } = parseNavAllFull(text); return { name: 'AMFI NAVAll (fetch + parse)', ok: rows.length > 1000, status: 200, ms: Date.now() - t0, sample: `${rows.length} schemes parsed, ${skipped} skipped, ${text.length} bytes; newest date ${rows.map((r) => r.date).sort().at(-1) ?? 'n/a'}; starts: ${JSON.stringify(text.slice(0, 100))}` }; }
       catch (e) { return { name: 'AMFI NAVAll (fetch + parse)', ok: false, status: 0, ms: Date.now() - t0, sample: e instanceof Error ? e.message : String(e) }; }
     })(),
+    probeProvider('CoinGecko (crypto)', fetchCoinGecko),
+    probeProvider('Binance (crypto price + history)', fetchBinance),
     probeProvider('NSE India (Indian indices)', fetchNse),
     probeProvider('CNBC (global indices/commodities)', fetchCnbc),
     probeProvider('Yahoo batch quote (cookie+crumb)', fetchYahooBatch),
