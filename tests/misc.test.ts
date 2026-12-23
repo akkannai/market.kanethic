@@ -210,3 +210,12 @@ test('crypto parsers: CoinGecko, Binance 24h, klines; identity and timestamps', 
   assert.deepEqual(parseKlines([[1000, '1', '2', '0.5', '1.5', '10'], [2000, '1.5', '2', '1', '0', '1'], ['x', 'y']]), [[1000, 1.5]]);
   assert.equal(Object.keys(COINS).length, 10);
 });
+
+import { parseNiftyIndices } from '../lib/history.ts';
+test('NSE Indices (niftyindices.com) parser: d is a JSON string, dates with spaces, comma numbers', () => {
+  const body = { d: JSON.stringify([{ HistoricalDate: '03 Jan 2001', CLOSE: '1,263.55' }, { HistoricalDate: '02 Jan 2001', CLOSE: '1262.4' }, { HistoricalDate: 'bad', CLOSE: '1' }]) };
+  const p = parseNiftyIndices(body);
+  assert.deepEqual(p, [[Date.UTC(2001, 0, 2), 1262.4], [Date.UTC(2001, 0, 3), 1263.55]]);
+  assert.deepEqual(parseNiftyIndices({ d: '[]' }), []);
+  assert.throws(() => parseNiftyIndices({ d: 'not-array' }), /Unexpected|JSON/);
+});

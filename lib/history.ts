@@ -45,7 +45,7 @@ async function cnbcHistory(sym: string, range: RangeKey): Promise<HistoryPoint[]
 
 // ------------------------------------------------------------------ NSE India (Indian indices, 1 year per request)
 export function nseDay(s: string): number | null {
-  const m = /^(\d{1,2})-([A-Za-z]{3}|\d{2})-(\d{4})$/.exec(String(s).trim());
+  const m = /^(\d{1,2})[- ]([A-Za-z]{3}|\d{2})[- ](\d{4})$/.exec(String(s).trim());
   if (!m) { const t = Date.parse(String(s)); return Number.isFinite(t) ? t : null; }
   const mon = /^\d+$/.test(m[2]) ? +m[2] - 1 : ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(m[2].toLowerCase());
   return mon < 0 ? null : Date.UTC(+m[3], mon, +m[1]);
@@ -78,6 +78,48 @@ async function nseHistory(name: string, range: RangeKey): Promise<HistoryPoint[]
   const dedup = [...new Map(all.map((p) => [p[0], p])).values()].sort((a, b) => a[0] - b[0]);
   if (dedup.length < 2) throw new Error('NSE returned no history');
   return dedup;
+}
+
+// ------------------------------------------------------------------ niftyindices.com (NSE Indices Ltd): 1990s thi daily close -- Yahoo 2007 thi j aape
+export function parseNiftyIndices(json: any): HistoryPoint[] {
+  const raw = typeof json?.d === 'string' ? JSON.parse(json.d) : json?.d;
+  if (!Array.isArray(raw)) throw new Error('Unexpected NSE Indices format');
+  const pts: HistoryPoint[] = [];
+  for (const r of raw) {
+    const t = nseDay(r?.HistoricalDate ?? r?.Date);
+    const c = Number(String(r?.CLOSE ?? r?.Close).replace(/,/g, ''));
+    if (t !== null && Number.isFinite(c) && c > 0) pts.push([t, c]);
+  }
+  return pts.sort((a, b) => a[0] - b[0]);
+}
+
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dMonY = (ms: number) => { const d = new Date(ms); return `${String(d.getUTCDate()).padStart(2, '0')}-${MON[d.getUTCMonth()]}-${d.getUTCFullYear()}`; };
+
+export async function niftyIndicesWindow(name: string, from: number, to: number): Promise<HistoryPoint[]> {
+  const body = JSON.stringify({ cinfo: JSON.stringify({ name, startDate: dMonY(from), endDate: dMonY(to), indexName: name }) });
+  const res = await fetch('https://www.niftyindices.com/Backpage.aspx/getHistoricaldatatabletoString', {
+    method: 'POST', body,
+    headers: { 'content-type': 'application/json; charset=UTF-8', accept: 'application/json, text/javascript, */*; q=0.01', origin: 'https://www.niftyindices.com', referer: 'https://www.niftyindices.com/reports/historical-data', 'x-requested-with': 'XMLHttpRequest', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36' },
+    signal: AbortSignal.timeout(Math.max(TIMEOUT(), 15_000)), cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`NSE Indices HTTP ${res.status}`);
+  return parseNiftyIndices(await res.json());
+}
+
+/** `before` (ms) pehla no data, 1990 sudhi, 1 varsh ni window ma (3 samaante) */
+export async function niftyIndicesBefore(name: string, before: number): Promise<HistoryPoint[]> {
+  const floor = Date.UTC(1990, 0, 1);
+  const out: HistoryPoint[] = [];
+  let end = before - DAY, empty = 0;
+  while (end > floor && empty < 2) {
+    const wins: [number, number][] = [];
+    for (let i = 0; i < 3 && end > floor; i++) { wins.push([Math.max(floor, end - 364 * DAY), end]); end -= 365 * DAY; }
+    const res = await Promise.all(wins.map(([f, t]) => niftyIndicesWindow(name, f, t)));
+    for (const r of res) { out.push(...r); empty = r.length ? 0 : empty + 1; }
+    if (res.every((r) => !r.length)) empty = 2;
+  }
+  return [...new Map(out.map((p) => [p[0], p])).values()].sort((a, b) => a[0] - b[0]);
 }
 
 // ------------------------------------------------------------------ ECB via Frankfurter (daily since 1999)
@@ -113,9 +155,23 @@ async function fxHistory(base: string, quote: string, range: RangeKey): Promise<
 
 // ------------------------------------------------------------------ chain
 async function chain(inst: Instrument, range: RangeKey): Promise<History> {
-  const tries: [string, () => Promise<HistoryPoint[]>][] = [];
-  if (isCrypto(inst.id)) tries.push(['Binance (USDT pair)', () => binanceHistory(COINS[inst.id].bn, range)]); // intraday + full history, Yahoo vagar pan
-  if (inst.symbol && !yahooCooldown()) tries.push(['Yahoo Finance', () => getHistory(inst.symbol as string, range)]);
+  type Try = HistoryPoint[] | { points: HistoryPoint[]; source: string };
+  const tries: [string, () => Promise<Try>][] = [];
+  const cryptoLong = isCrypto(inst.id) && ['5y', '10y', 'max'].includes(range) && inst.symbol && !yahooCooldown();
+  if (isCrypto(inst.id) && !cryptoLong) tries.push(['Binance (USDT pair)', () => binanceHistory(COINS[inst.id].bn, range)]); // intraday + history, Yahoo vagar pan
+  if (inst.symbol && !yahooCooldown()) {
+    tries.push(['Yahoo Finance', async () => {
+      const pts = await getHistory(inst.symbol as string, range);
+      // Indian NSE index: Yahoo 2007 thi shuru; juno data NSE Indices thi jodo (max / 10y)
+      if (NSE_NAMES[inst.id] && (range === 'max' || range === '10y') && pts[0][0] > Date.UTC(1999, 0, 1)) {
+        try {
+          const older = await niftyIndicesBefore(NSE_NAMES[inst.id], pts[0][0]);
+          if (older.length > 20) { recordOk('History: NSE Indices'); return { points: [...older, ...pts], source: 'Yahoo Finance + NSE Indices (older data)' }; }
+        } catch (e) { recordError('History: NSE Indices', e); }
+      }
+      return pts;
+    }]);
+  }
   if (range === '1d') {
     tries.push(['Collected by this site', async () => {
       const t = getTicks(inst.id);
@@ -128,12 +184,14 @@ async function chain(inst: Instrument, range: RangeKey): Promise<History> {
     if (CNBC[inst.id]) tries.push(['CNBC', () => cnbcHistory(CNBC[inst.id], range)]);
     if (inst.group === 'fx') { const [b, q] = inst.name.split('/'); tries.push(['ECB (Frankfurter)', () => fxHistory(b, q, range)]); }
     if (inst.symbol && yahooCooldown()) tries.push(['Yahoo Finance', () => getHistory(inst.symbol as string, range)]); // last resort
+    if (cryptoLong) tries.push(['Binance (USDT pair)', () => binanceHistory(COINS[inst.id].bn, range)]);
   }
   const errors: string[] = [];
   for (const [source, fn] of tries) {
     try {
-      const points = await fn();
-      if (points.length >= 2) { recordOk(`History: ${source}`); return { points: downsample(points, MAX_POINTS), source }; }
+      const r = await fn();
+      const points = Array.isArray(r) ? r : r.points;
+      if (points.length >= 2) { recordOk(`History: ${source}`); return { points: downsample(points, MAX_POINTS), source: Array.isArray(r) ? source : r.source }; }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       errors.push(`${source}: ${msg}`);

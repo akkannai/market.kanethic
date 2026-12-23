@@ -31,7 +31,7 @@ function useHistory(id: string, range: string) {
 }
 
 const tickFmt = (range: string, t: number) =>
-  new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', ...(range === '1d' ? { hour: '2-digit', minute: '2-digit', hour12: false } : range === '5d' ? { day: '2-digit', month: 'short' } : range === '5y' || range === '10y' || range === 'max' ? { month: 'short', year: 'numeric' } : { day: '2-digit', month: 'short' }) });
+  new Date(t).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', ...(range === '1d' ? { hour: '2-digit', minute: '2-digit', hour12: false } : range === '5d' ? { day: '2-digit', month: 'short' } : range === '6m' || range === '1y' ? { month: 'short', year: '2-digit' } : range === '5y' || range === '10y' || range === 'max' ? { month: 'short', year: 'numeric' } : { day: '2-digit', month: 'short' }) });
 
 function AccuracyBadge({ q, dp }: { q: NonNullable<ReturnType<typeof useQuotes>['quotes'][string]>; dp: number }) {
   const t = useT();
@@ -107,7 +107,7 @@ export function InstrumentView({ id }: { id: string }) {
                 <YAxis domain={['auto', 'auto']} orientation="right" width={68} tickFormatter={(v) => nf(v, v > 1000 ? 0 : Math.min(inst.dp, 2))} tick={{ fill: 'var(--muted)', fontSize: 12 }} axisLine={false} tickLine={false} />
                 <Tooltip
                   contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, color: 'var(--ink)' }}
-                  labelFormatter={(t) => `${new Date(t as number).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })} IST`}
+                  labelFormatter={(x) => (range === '1d' || range === '5d' ? `${new Date(x as number).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })} IST` : new Date(x as number).toLocaleDateString('en-IN', { timeZone: range === 'max' || range === '10y' || range === '5y' ? 'UTC' : 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' }))}
                   formatter={(v) => [nf(Number(v), inst.dp), inst.name]}
                 />
                 <Area type="monotone" dataKey="v" stroke={color} strokeWidth={2} fill="url(#g)" dot={false} isAnimationActive={false} />

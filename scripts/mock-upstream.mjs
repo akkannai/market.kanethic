@@ -8,7 +8,7 @@ function chart(symbol, range, interval) {
   const b = base[symbol] ?? 100 + (h % 20000) / (h % 3 ? 1 : 10);
   const now = Math.floor(Date.now() / 1000);
   const step = { '5m': 300, '15m': 900, '1d': 86400, '1wk': 604800 }[interval];
-  const n = { '1d': 78, '5d': 130, '1mo': 22, '6mo': 126, '1y': 252, '5y': 260 }[range];
+  const n = { '1d': 78, '5d': 130, '1mo': 22, '6mo': 126, '1y': 252, '5y': 260, '10y': 520, max: 520 }[range];
   let v = b * (1 - 0.01 * ((h % 7) - 3));
   const ts = [], close = [], open = [], high = [], low = [];
   let seed = h;
@@ -42,6 +42,13 @@ const mfapi = (code) => {
 };
 globalThis.fetch = async (input, init) => {
   const url = new URL(typeof input === 'string' ? input : input.url ?? String(input));
+  if (url.hostname.includes('niftyindices.com')) {
+    const cinfo = JSON.parse(JSON.parse(init.body).cinfo); const MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const pd = (x) => { const [d, m, y] = x.split('-'); return Date.UTC(+y, MONS.indexOf(m), +d); };
+    const a = pd(cinfo.startDate), b = pd(cinfo.endDate), rows = [];
+    for (let t = Math.max(a, Date.UTC(1996, 0, 1)); t <= b; t += 86400e3) { const dt = new Date(t); if (dt.getUTCDay() % 6 === 0) continue; rows.push({ HistoricalDate: `${String(dt.getUTCDate()).padStart(2, '0')} ${MONS[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`, CLOSE: (900 + (t - Date.UTC(1996, 0, 1)) / 86400e3 * 0.9).toFixed(2) }); }
+    return json({ d: JSON.stringify(rows) });
+  }
   if (url.hostname.includes('coingecko.com')) {
     if (process.env.MOCK_CG_FAIL) return new Response('rate limited', { status: 429 });
     const ids = (url.searchParams.get('ids') || '').split(',');
