@@ -41,7 +41,7 @@ const fx = (base: string, quote: string, hot = false): Instrument => ({
 
 export const catalog: Instrument[] = [
   // ---- India
-  idx('sensex', 'S&P BSE Sensex', '^BSESN', 'india', 'India', 'INR', true),
+  { ...idx('sensex', 'S&P BSE Sensex', '^BSESN', 'india', 'India', 'INR', true), note: 'Sensex free feed (Yahoo Finance) thi aave che ane lagbhag 15 minute pachhal hoi shake (BSE no official live feed free nathi). "As of" time bhav sathe lakhelo che. Nifty (NSE) official live feed thi aave che.' },
   idx('nifty50', 'Nifty 50', '^NSEI', 'india', 'India', 'INR', true),
   idx('banknifty', 'Nifty Bank', '^NSEBANK', 'india', 'India', 'INR', true),
   idx('midcap100', 'Nifty Midcap 100', 'NIFTY_MIDCAP_100.NS', 'india', 'India', 'INR'),
